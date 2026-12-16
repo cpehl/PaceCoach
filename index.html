@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PaceCoach</title>
+  <style>
+    :root {
+      --bg: #0b1117;
+      --card: #151f28;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #1fd1b8;
+      --accent-bg: rgba(31, 209, 184, 0.14);
+    }
+    body.yelling {
+      --bg: #120606;
+      --card: #220c0c;
+      --accent: #ff3b30;
+      --accent-bg: rgba(255, 59, 48, 0.18);
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+      transition: background 0.25s ease;
+    }
+    .container { max-width: 480px; margin: 0 auto; padding-bottom: 40px; }
+    h1 { margin: 0; font-size: 28px; font-weight: 800; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px;
+    }
+    .section-label {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted);
+      text-transform: uppercase; margin-bottom: 10px; display: block;
+    }
+    .seg-group {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+      background: rgba(255,255,255,0.06); border-radius: 10px; padding: 3px; gap: 3px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted); padding: 8px 6px;
+      font-size: 12px; font-weight: 600; border-radius: 8px; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--accent); color: #000; font-weight: 700; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .row:last-child { border-bottom: none; padding-bottom: 0; }
+    input[type="number"], select {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+      color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 15px; width: 95px; text-align: right;
+    }
+    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); }
+    .persona-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .persona-card {
+      background: rgba(255,255,255,0.04); border: 2px solid transparent; border-radius: 14px;
+      padding: 12px; text-align: left; color: var(--text); cursor: pointer;
+    }
+    .persona-card.active { border-color: var(--accent); background: var(--accent-bg); }
+    .persona-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .persona-desc { font-size: 12px; color: var(--muted); line-height: 1.3; }
+    .req-pace { color: var(--accent); font-weight: 700; font-size: 14px; margin-top: 10px; }
+    .btn-primary {
+      width: 100%; padding: 16px; border: none; border-radius: 14px;
+      background: var(--accent); color: #000; font-size: 17px; font-weight: 800; cursor: pointer;
+    }
+    .btn-secondary {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: rgba(255,255,255,0.12); color: var(--text); font-size: 14px; font-weight: 700; cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .hidden { display: none !important; }
+
+    /* Active Run Styles */
+    .banner {
+      background: var(--accent-bg); border: 1.5px solid var(--accent); border-radius: 16px;
+      padding: 14px; text-align: center; margin-bottom: 18px;
+    }
+    .banner-tag { font-size: 11px; font-weight: 800; color: var(--accent); letter-spacing: 0.08em; }
+    .banner-text { font-size: 17px; font-weight: 700; margin-top: 6px; }
+    body.yelling .banner-text { font-weight: 900; text-transform: uppercase; }
+    .big-dist { text-align: center; margin: 12px 0 20px; }
+    .big-dist-num { font-size: 68px; font-weight: 900; line-height: 1; }
+    .big-dist-unit { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 0.1em; margin-top: 4px; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .metric-box { background: rgba(255,255,255,0.06); border-radius: 14px; padding: 14px; }
+    .metric-title { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .metric-val { font-size: 22px; font-weight: 800; margin: 4px 0; }
+    .metric-sub { font-size: 12px; color: var(--accent); font-weight: 600; }
+    .progress-wrap { margin-bottom: 18px; }
+    .progress-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.3s; }
+    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- SETUP VIEW -->
+    <div id="setupView">
+      <div class="header">
+        <div>
+          <h1>PaceCoach</h1>
+          <div class="subtitle">Set your target &amp; coaching style</div>
+        </div>
+        <div class="seg-group" style="width: 120px;">
+          <button class="seg-btn active" onclick="setUnit('miles', this)">Miles</button>
+          <button class="seg-btn" onclick="setUnit('km', this)">KM</button>
+        </div>
+      </div>
+
+      <!-- Goal Type -->
+      <div class="card">
+        <span class="section-label">Run Goal</span>
+        <div class="seg-group" id="goalSeg">
+          <button class="seg-btn active" onclick="setGoal('distance', this)">Distance</button>
+          <button class="seg-btn" onclick="setGoal('time', this)">Time</button>
+          <button class="seg-btn" onclick="setGoal('paceTarget', this)">Dist + Time</button>
+          <button class="seg-btn" onclick="setGoal('open', this)">Open</button>
+        </div>
+
+        <div id="distInputRow" class="row" style="margin-top: 10px;">
+          <span>Target Distance (<span class="unitLabel">mi</span>)</span>
+          <input type="number" id="targetDist" value="3.0" step="0.5" min="0.5" oninput="updateReqPace()" />
+        </div>
+        <div id="timeInputRow" class="row hidden">
+          <span>Target Time (minutes)</span>
+          <input type="number" id="targetTime" value="30" step="5" min="5" oninput="updateReqPace()" />
+        </div>
+        <div id="reqPaceDisplay" class="req-pace hidden"></div>
+      </div>
+
+      <!-- Coaching Persona -->
+      <div class="card">
+        <span class="section-label">Coaching Persona</span>
+        <div class="persona-grid">
+          <button class="persona-card active" id="cardEncouraging" onclick="setPersona('encouraging')">
+            <div class="persona-title">Encouraging</div>
+            <div class="persona-desc">Warm, steady, positive reinforcement</div>
+          </button>
+          <button class="persona-card" id="cardYelling" onclick="setPersona('yelling')">
+            <div class="persona-title">Yelling Coach</div>
+            <div class="persona-desc">Intense, loud, drill-sergeant accountability</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Audio Feedback Settings -->
+      <div class="card">
+        <span class="section-label">Audio Feedback Parameters</span>
+        <div class="row">
+          <span>Time Updates</span>
+          <div>
+            <select id="timeInterval">
+              <option value="1">1 min</option>
+              <option value="2">2 min</option>
+              <option value="5" selected>5 min</option>
+              <option value="10">10 min</option>
+            </select>
+            <input type="checkbox" id="enableTime" checked />
+          </div>
+        </div>
+        <div class="row">
+          <span>Distance Updates</span>
+          <div>
+            <select id="distInterval">
+              <option value="0.25">0.25</option>
+              <option value="0.5">0.50</option>
+              <option value="1.0" selected>1.00</option>
+            </select>
+            <input type="checkbox" id="enableDist" checked />
+          </div>
+        </div>
+        <div class="row">
+          <span>Target Pace Alerts</span>
+          <input type="checkbox" id="enablePaceAlert" checked />
+        </div>
+
+        <span class="section-label" style="margin-top: 14px;">Announce Aloud</span>
+        <div class="row"><span>Current Pace</span><input type="checkbox" id="speakCurrentPace" checked /></div>
+        <div class="row"><span>Average Pace</span><input type="checkbox" id="speakAvgPace" /></div>
+        <div class="row"><span>Distance Covered</span><input type="checkbox" id="speakDist" checked /></div>
+        <div class="row"><span>Elapsed Time</span><input type="checkbox" id="speakTime" checked /></div>
+        <div class="row"><span>Remaining Goal</span><input type="checkbox" id="speakRemaining" checked /></div>
+        <div class="row"><span>Coach Motivation / Yelling</span><input type="checkbox" id="speakPhrases" checked /></div>
+      </div>
+
+      <button class="btn-primary" onclick="startRun()">START RUN</button>
+      <div class="note">Tip: Keep Safari open while running so iOS keeps GPS active.</div>
+    </div>
+
+    <!-- ACTIVE RUN VIEW -->
+    <div id="activeView" class="hidden">
+      <div class="banner">
+        <div class="banner-tag" id="activePersonaTag">ENCOURAGING COACH</div>
+        <div class="banner-text" id="liveBanner">You're doing great! Keep this smooth rhythm.</div>
+      </div>
+
+      <div class="big-dist">
+        <div class="big-dist-num" id="dispDist">0.00</div>
+        <div class="big-dist-unit" id="dispUnit">MILES</div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-title">CURRENT PACE</div>
+          <div class="metric-val" id="dispCurPace">--:--</div>
+          <div class="metric-sub" id="subCurPace">/mi</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-title">AVERAGE PACE</div>
+          <div class="metric-val" id="dispAvgPace">--:--</div>
+          <div class="metric-sub" id="subAvgPace">/mi</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-title">ELAPSED TIME</div>
+          <div class="metric-val" id="dispElapsed">00:00</div>
+          <div class="metric-sub">min:sec</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-title">GOAL STATUS</div>
+          <div class="metric-val" id="dispRemaining">--</div>
+          <div class="metric-sub" id="dispPaceStatus">On Track</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="subtitle" id="progressLabel" style="margin-top: 6px;">0% of goal</div>
+      </div>
+
+      <button class="btn-secondary" onclick="triggerTestCue()">🔊 Test Voice Cue Now</button>
+
+      <div class="controls-row">
+        <button class="btn-primary" id="pauseBtn" onclick="togglePause()">PAUSE</button>
+        <button class="btn-primary btn-danger" onclick="endRun()">END RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let unit = 'miles';
+    let goalType = 'distance';
+    let persona = 'encouraging';
+    let isRunning = false;
+    let isPaused = false;
+    let elapsedSec = 0;
+    let totalMeters = 0;
+    let currentPaceSec = 0;
+    let isBehindPace = false;
+    let watchId = null;
+    let timerId = null;
+    let lastPos = null;
+    let recentPoints = [];
+    let nextTimeTrigger = 0;
+    let nextDistTrigger = 0;
+    let lastPaceAlert = -999;
+    let wakeLock = null;
+
+    const metersPerUnit = () => unit === 'miles' ? 1609.344 : 1000.0;
+    const shortUnit = () => unit === 'miles' ? 'mi' : 'km';
+
+    function setUnit(u, btn) {
+      unit = u;
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.unitLabel').forEach(el => el.textContent = shortUnit());
+      updateReqPace();
+    }
+
+    function setGoal(g, btn) {
+      goalType = g;
+      document.getElementById('goalSeg').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('distInputRow').classList.toggle('hidden', g === 'time' || g === 'open');
+      document.getElementById('timeInputRow').classList.toggle('hidden', g === 'distance' || g === 'open');
+      updateReqPace();
+    }
+
+    function updateReqPace() {
+      const box = document.getElementById('reqPaceDisplay');
+      if (goalType !== 'paceTarget') { box.classList.add('hidden'); return; }
+      const d = parseFloat(document.getElementById('targetDist').value) || 0;
+      const m = parseFloat(document.getElementById('targetTime').value) || 0;
+      if (d > 0 && m > 0) {
+        const reqSec = (m * 60) / d;
+        box.textContent = `Required Pace: ${formatPace(reqSec)} /${shortUnit()}`;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function setPersona(p) {
+      persona = p;
+      document.body.classList.toggle('yelling', p === 'yelling');
+      document.getElementById('cardEncouraging').classList.toggle('active', p === 'encouraging');
+      document.getElementById('cardYelling').classList.toggle('active', p === 'yelling');
+    }
+
+    function formatPace(sec) {
+      if (!isFinite(sec) || sec <= 0 || sec > 3600) return '--:--';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.rate = persona === 'yelling' ? 1.15 : 0.98;
+      u.pitch = persona === 'yelling' ? 1.25 : 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function getBanner(behind) {
+      if (persona === 'encouraging') {
+        return behind
+          ? "Stay relaxed—smoothly pick up your cadence. You've got this!"
+          : "You're doing great! Keep this smooth, steady rhythm.";
+      } else {
+        return behind
+          ? "YOU ARE FALLING BEHIND! MOVE THOSE FEET RIGHT NOW!"
+          : "KEEP CRUSHING IT! DO NOT LET UP FOR ONE SECOND!";
+      }
+    }
+
+    function getSpokenPhrase(behind) {
+      if (persona === 'encouraging') {
+        return behind
+          ? "You are slightly behind your target pace. Relax your shoulders and gradually build speed."
+          : "Fantastic work out there! Keep breathing steady and hold this strong rhythm.";
+      } else {
+        return behind
+          ? "Hey! You are slipping behind target pace! Stop coasting, drive your arms, and speed up now!"
+          : "You are on fire! Do not get comfortable—keep attacking that pace!";
+      }
+    }
+
+    function buildUpdateSpeech(forceWarning) {
+      const distUnits = totalMeters / metersPerUnit();
+      const avgSec = distUnits > 0.01 ? elapsedSec / distUnits : 0;
+      const parts = [];
+
+      if (document.getElementById('speakDist').checked) {
+        parts.push(`Distance: ${distUnits.toFixed(2)} ${unit}.`);
+      }
+      if (document.getElementById('speakTime').checked) {
+        parts.push(`Time: ${Math.floor(elapsedSec / 60)} minutes ${elapsedSec % 60} seconds.`);
+      }
+      if (document.getElementById('speakCurrentPace').checked) {
+        parts.push(`Current pace: ${currentPaceSec > 0 ? formatPace(currentPaceSec).replace(':', ' minutes ') + ' seconds' : 'calculating'}.`);
+      }
+      if (document.getElementById('speakAvgPace').checked) {
+        parts.push(`Average pace: ${avgSec > 0 ? formatPace(avgSec).replace(':', ' minutes ') + ' seconds' : 'calculating'}.`);
+      }
+      if (document.getElementById('speakRemaining').checked && goalType !== 'open') {
+        parts.push(`Remaining: ${document.getElementById('dispRemaining').textContent}.`);
+      }
+      if (document.getElementById('speakPhrases').checked || forceWarning) {
+        parts.push(getSpokenPhrase(isBehindPace));
+      }
+      return parts.join(' ');
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+      } catch (e) {}
+    }
+
+    function startRun() {
+      isRunning = true;
+      isPaused = false;
+      elapsedSec = 0;
+      totalMeters = 0;
+      currentPaceSec = 0;
+      lastPos = null;
+      recentPoints = [];
+      lastPaceAlert = -999;
+
+      nextTimeTrigger = (parseInt(document.getElementById('timeInterval').value) || 5) * 60;
+      nextDistTrigger = parseFloat(document.getElementById('distInterval').value) || 1.0;
+
+      document.getElementById('setupView').classList.add('hidden');
+      document.getElementById('activeView').classList.remove('hidden');
+      document.getElementById('activePersonaTag').textContent = persona === 'yelling' ? 'YELLING COACH' : 'ENCOURAGING COACH';
+      document.getElementById('dispUnit').textContent = unit.toUpperCase();
+      document.getElementById('subCurPace').textContent = '/' + shortUnit();
+      document.getElementById('subAvgPace').textContent = '/' + shortUnit();
+      document.getElementById('progressWrap').classList.toggle('hidden', goalType === 'open');
+      document.getElementById('liveBanner').textContent = getBanner(false);
+
+      requestWakeLock();
+      speak(persona === 'yelling' ? "Clock is running! Let's get to work!" : "Run started. Have a great workout!");
+
+      if ('geolocation' in navigator) {
+        watchId = navigator.geolocation.watchPosition(onPosition, err => console.warn(err), {
+          enableHighAccuracy: true, maximumAge: 2000, timeout: 10000
+        });
+      }
+
+      timerId = setInterval(() => {
+        if (!isRunning || isPaused) return;
+        elapsedSec++;
+        updateUI();
+        checkTriggers();
+      }, 1000);
+    }
+
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function onPosition(pos) {
+      if (!isRunning || isPaused) return;
+      const { latitude, longitude, accuracy } = pos.coords;
+      if (accuracy > 30) return;
+
+      const now = pos.timestamp || Date.now();
+      if (lastPos) {
+        const d = haversine(lastPos.lat, lastPos.lon, latitude, longitude);
+        if (d > 0.5 && d < 100) totalMeters += d;
+      }
+      lastPos = { lat: latitude, lon: longitude, time: now };
+
+      recentPoints.push(lastPos);
+      recentPoints = recentPoints.filter(p => now - p.time <= 20000);
+      if (recentPoints.length >= 2) {
+        const dt = (recentPoints[recentPoints.length - 1].time - recentPoints[0].time) / 1000;
+        let dm = 0;
+        for (let i = 1; i < recentPoints.length; i++) {
+          dm += haversine(recentPoints[i-1].lat, recentPoints[i-1].lon, recentPoints[i].lat, recentPoints[i].lon);
+        }
+        const units = dm / metersPerUnit();
+        if (dt >= 5 && units > 0.002) currentPaceSec = dt / units;
+      }
+      updateUI();
+    }
+
+    function updateUI() {
+      const distUnits = totalMeters / metersPerUnit();
+      const avgSec = distUnits > 0.01 ? elapsedSec / distUnits : 0;
+      const tDist = parseFloat(document.getElementById('targetDist').value) || 0;
+      const tTimeSec = (parseFloat(document.getElementById('targetTime').value) || 0) * 60;
+
+      document.getElementById('dispDist').textContent = distUnits.toFixed(2);
+      document.getElementById('dispCurPace').textContent = formatPace(currentPaceSec);
+      document.getElementById('dispAvgPace').textContent = formatPace(avgSec);
+      document.getElementById('dispElapsed').textContent = formatTime(elapsedSec);
+
+      let pct = 0;
+      if (goalType === 'distance') {
+        const rem = Math.max(0, tDist - distUnits);
+        document.getElementById('dispRemaining').textContent = `${rem.toFixed(2)} ${shortUnit()}`;
+        pct = tDist > 0 ? Math.min(100, (distUnits / tDist) * 100) : 0;
+      } else if (goalType === 'time') {
+        const rem = Math.max(0, tTimeSec - elapsedSec);
+        document.getElementById('dispRemaining').textContent = formatTime(rem);
+        pct = tTimeSec > 0 ? Math.min(100, (elapsedSec / tTimeSec) * 100) : 0;
+      } else if (goalType === 'paceTarget') {
+        const remDist = Math.max(0, tDist - distUnits);
+        document.getElementById('dispRemaining').textContent = `${remDist.toFixed(2)} ${shortUnit()}`;
+        pct = tDist > 0 ? Math.min(100, (distUnits / tDist) * 100) : 0;
+        const reqSec = tDist > 0 ? tTimeSec / tDist : 0;
+        if (currentPaceSec > 0 && reqSec > 0) {
+          isBehindPace = (currentPaceSec - reqSec) > 15;
+          document.getElementById('dispPaceStatus').textContent = isBehindPace ? 'Behind Pace!' : 'On Target Pace';
+        }
+      } else {
+        document.getElementById('dispRemaining').textContent = 'Free Run';
+      }
+
+      document.getElementById('progressFill').style.width = `${pct}%`;
+      document.getElementById('progressLabel').textContent = `${Math.round(pct)}% of goal`;
+    }
+
+    function checkTriggers() {
+      const distUnits = totalMeters / metersPerUnit();
+      let shouldSpeak = false;
+      let forceWarn = false;
+
+      if (document.getElementById('enableTime').checked && elapsedSec >= nextTimeTrigger) {
+        shouldSpeak = true;
+        nextTimeTrigger += (parseInt(document.getElementById('timeInterval').value) || 5) * 60;
+      }
+      if (document.getElementById('enableDist').checked && distUnits >= nextDistTrigger) {
+        shouldSpeak = true;
+        nextDistTrigger += parseFloat(document.getElementById('distInterval').value) || 1.0;
+      }
+      if (document.getElementById('enablePaceAlert').checked && goalType === 'paceTarget' && isBehindPace && (elapsedSec - lastPaceAlert >= 45)) {
+        shouldSpeak = true;
+        forceWarn = true;
+        lastPaceAlert = elapsedSec;
+      }
+
+      if (shouldSpeak) {
+        document.getElementById('liveBanner').textContent = getBanner(isBehindPace);
+        speak(buildUpdateSpeech(forceWarn));
+      }
+    }
+
+    function triggerTestCue() {
+      document.getElementById('liveBanner').textContent = getBanner(isBehindPace);
+      speak(buildUpdateSpeech(isBehindPace));
+    }
+
+    function togglePause() {
+      isPaused = !isPaused;
+      document.getElementById('pauseBtn').textContent = isPaused ? 'RESUME' : 'PAUSE';
+      speak(isPaused ? 'Run paused.' : 'Resuming run.');
+    }
+
+    function endRun() {
+      isRunning = false;
+      clearInterval(timerId);
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      if (wakeLock) { wakeLock.release(); wakeLock = null; }
+      speak('Workout complete. Great effort!');
+      document.getElementById('activeView').classList.add('hidden');
+      document.getElementById('setupView').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
