@@ -1,0 +1,22 @@
+name: PaceCoach
+options:
+  bundleIdPrefix: com.pacecoach
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  PaceCoach:
+    type: application
+    platform: iOS
+    sources:
+      - path: .
+        excludes:
+          - "*.yml"
+          - "*.yaml"
+          - "*.md"
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pacecoach.app
+        INFOPLIST_FILE: Info.plist
+        SWIFT_VERSION: "5.9"
